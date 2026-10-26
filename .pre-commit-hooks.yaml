@@ -1,3 +1,4 @@
+# Repository safety
 - id: check-git-identity
   name: Check Git author and committer identity
   description: Compare the effective Git identity with values supplied through the environment
@@ -7,6 +8,14 @@
   pass_filenames: false
   stages: [pre-commit]
 
+- id: poetry-check
+  name: Poetry check
+  entry: poetry check
+  language: system
+  files: ^pyproject\.toml$
+  pass_filenames: false
+
+# Python quality
 - id: ruff-check
   name: Ruff
   entry: poetry run ruff check
@@ -20,9 +29,38 @@
   types: [python]
   pass_filenames: false
 
-- id: poetry-check
-  name: Poetry check
-  entry: poetry check
+# Frontend quality
+- id: djlint
+  name: djLint
+  entry: poetry run djlint --check
   language: system
-  files: ^pyproject\.toml$
+  types: [html]
+
+- id: stylelint
+  name: Stylelint
+  entry: ./node_modules/.bin/stylelint
+  language: system
+  types: [css]
+
+# Tests
+- id: pytest
+  name: Pytest
+  entry: poetry run python -m pytest
+  language: system
+  types: [python]
+  pass_filenames: false
+
+- id: js-tests
+  name: JS tests
+  entry: npm run test:js
+  language: system
+  types: [javascript]
+  pass_filenames: false
+
+# Database
+- id: alembic-check
+  name: Alembic check
+  entry: poetry run alembic check
+  language: system
+  types: [python]
   pass_filenames: false

@@ -1,11 +1,19 @@
 # Shared pre-commit hooks
 
-Общий набор hooks для Poetry-проектов:
+Набор независимых hooks для Python-проектов. Подключайте только нужные конкретному
+репозиторию.
 
-- `check-git-identity` проверяет author и committer;
-- `ruff-check` запускает `poetry run ruff check` для изменённых Python-файлов;
-- `mypy` запускает `poetry run python -m mypy src` при изменении Python-файлов;
-- `poetry-check` запускает `poetry check` при изменении `pyproject.toml`.
+| Группа | Hook | Назначение | Триггер | Требования |
+| --- | --- | --- | --- | --- |
+| Repository | `check-git-identity` | Проверяет author и committer | Каждый коммит | Git и переменные окружения |
+| Repository | `poetry-check` | Проверяет `pyproject.toml` | `pyproject.toml` | Poetry |
+| Python | `ruff-check` | Проверяет Python-код | Python-файлы | Poetry + Ruff |
+| Python | `mypy` | Проверяет типы в `src` | Python-файлы | Poetry + MyPy |
+| Frontend | `djlint` | Проверяет HTML-шаблоны | HTML-файлы | Poetry + djLint |
+| Frontend | `stylelint` | Проверяет CSS | CSS-файлы | npm + Stylelint |
+| Tests | `pytest` | Запускает Python-тесты | Python-файлы | Poetry + pytest |
+| Tests | `js-tests` | Запускает JavaScript-тесты | JavaScript-файлы | npm + test script |
+| Database | `alembic-check` | Проверяет необходимость миграций | Python-файлы | Poetry + Alembic |
 
 ## Подключение
 
@@ -14,12 +22,36 @@
 ```yaml
 repos:
   - repo: https://github.com/katrinio/utils
-    rev: v0.1.0
+    rev: <release-tag>
     hooks:
       - id: check-git-identity
       - id: ruff-check
       - id: mypy
       - id: poetry-check
+      - id: pytest
+```
+
+Для проекта с UI добавьте только используемые hooks:
+
+```yaml
+      - id: djlint
+      - id: stylelint
+      - id: js-tests
+```
+
+Для проекта с Alembic:
+
+```yaml
+      - id: alembic-check
+```
+
+Поля hook можно переопределять в проекте. Например, если `alembic.ini` лежит не
+в корне:
+
+```yaml
+      - id: alembic-check
+        entry: poetry run alembic -c src/orm/alembic.ini check
+        files: ^src/orm/.*\.py$
 ```
 
 Установите hooks:
@@ -43,8 +75,7 @@ export GIT_EXPECTED_EMAIL='you@example.com'
 Проверка намеренно применяется и к author, и к committer. Поэтому коммит с
 чужим author, в том числе при `git commit --author`, будет заблокирован.
 
-Ruff, MyPy и Poetry должны быть доступны через Poetry в подключаемом проекте.
-MyPy проверяет каталог `src`.
-
-Тег `v0.1.0` должен быть опубликован перед подключением конфигурации в другие
-репозитории.
+Выбранные команды должны быть установлены в подключаемом проекте: Python-инструменты
+через Poetry, JavaScript-инструменты через npm. MyPy проверяет каталог `src`.
+`alembic-check` по умолчанию ожидает `alembic.ini` в корне; нестандартный путь
+задайте через `entry`, как в примере выше.
