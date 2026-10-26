@@ -1,0 +1,27 @@
+#!/bin/sh
+
+set -eu
+
+if [ -z "${GIT_EXPECTED_NAME:-}" ] || [ -z "${GIT_EXPECTED_EMAIL:-}" ]; then
+    echo "check-git-identity: GIT_EXPECTED_NAME and GIT_EXPECTED_EMAIL must be set" >&2
+    exit 1
+fi
+
+check_identity() {
+    label=$1
+    variable=$2
+    identity=$(git var "$variable")
+    expected="${GIT_EXPECTED_NAME} <${GIT_EXPECTED_EMAIL}> "
+
+    case "$identity" in
+        "$expected"*) ;;
+        *)
+            echo "check-git-identity: $label identity does not match the expected identity" >&2
+            echo "check-git-identity: actual $label: $identity" >&2
+            exit 1
+            ;;
+    esac
+}
+
+check_identity author GIT_AUTHOR_IDENT
+check_identity committer GIT_COMMITTER_IDENT

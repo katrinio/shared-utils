@@ -1,0 +1,28 @@
+- id: check-git-identity
+  name: Check Git author and committer identity
+  description: Compare the effective Git identity with values supplied through the environment
+  entry: hooks/check-git-identity
+  language: script
+  always_run: true
+  pass_filenames: false
+  stages: [pre-commit]
+
+- id: ruff-check
+  name: Ruff
+  entry: poetry run ruff check
+  language: system
+  types: [python]
+
+- id: mypy
+  name: MyPy
+  entry: poetry run python -m mypy src
+  language: system
+  types: [python]
+  pass_filenames: false
+
+- id: poetry-check
+  name: Poetry check
+  entry: poetry check
+  language: system
+  files: ^pyproject\.toml$
+  pass_filenames: false
