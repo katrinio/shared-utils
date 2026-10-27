@@ -5,9 +5,13 @@
 
 | Группа | Hook | Назначение | Триггер | Требования |
 | --- | --- | --- | --- | --- |
+| Repository | `check-added-large-files` | Не допускает большие новые файлы (по умолчанию от 500 KB) | Добавленные файлы | pre-commit-hooks 5.0.0 |
 | Repository | `check-git-identity` | Проверяет author и committer | Каждый коммит | Git и переменные окружения |
 | Repository | `poetry-check` | Проверяет `pyproject.toml` | `pyproject.toml` | Poetry |
+| Python | `check-ast` | Проверяет синтаксис Python | Python-файлы | pre-commit-hooks 5.0.0 |
+| Python | `debug-statements` | Находит оставленные debug-вставки | Python-файлы | pre-commit-hooks 5.0.0 |
 | Python | `ruff-check` | Проверяет Python-код | Python-файлы | Poetry + Ruff |
+| Python | `ruff-format` | Форматирует Python-код | Python-файлы | Poetry + Ruff |
 | Python | `mypy` | Проверяет типы в `src` | Python-файлы | Poetry + MyPy |
 | Frontend | `djlint` | Проверяет HTML-шаблоны | HTML-файлы | Poetry + djLint |
 | Frontend | `stylelint` | Проверяет CSS | CSS-файлы | npm + Stylelint |
@@ -25,9 +29,15 @@ repos:
   - repo: https://github.com/katrinio/utils
     rev: <release-tag>
     hooks:
+      - id: check-added-large-files
       - id: check-git-identity
+      - id: check-ast
+      - id: debug-statements
       - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
       - id: mypy
+        args: [--no-incremental]
       - id: poetry-check
       - id: pytest
 ```

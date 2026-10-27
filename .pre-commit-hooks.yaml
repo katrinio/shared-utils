@@ -1,4 +1,10 @@
 # Repository safety
+- id: check-added-large-files
+  name: Check added large files
+  entry: check-added-large-files
+  language: python
+  additional_dependencies: [pre-commit-hooks==5.0.0]
+
 - id: check-git-identity
   name: Check Git author and committer identity
   description: Compare the effective Git identity with values supplied through the environment
@@ -16,9 +22,29 @@
   pass_filenames: false
 
 # Python quality
+- id: check-ast
+  name: Check Python AST
+  entry: check-ast
+  language: python
+  additional_dependencies: [pre-commit-hooks==5.0.0]
+  types: [python]
+
+- id: debug-statements
+  name: Debug statements
+  entry: debug-statement-hook
+  language: python
+  additional_dependencies: [pre-commit-hooks==5.0.0]
+  types: [python]
+
 - id: ruff-check
   name: Ruff
   entry: poetry run ruff check
+  language: system
+  types: [python]
+
+- id: ruff-format
+  name: Ruff format
+  entry: poetry run ruff format
   language: system
   types: [python]
 
