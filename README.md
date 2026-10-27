@@ -1,7 +1,32 @@
-# Shared pre-commit hooks
+# Shared developer tooling
 
-Набор независимых hooks для Python-проектов. Подключайте только нужные конкретному
-репозиторию.
+Набор pre-commit hooks и reusable GitHub Actions workflows для проектов.
+
+## GitHub Actions
+
+Reusable workflow `python-quality.yml` устанавливает зависимости через Poetry,
+запускает Ruff и MyPy, а затем (по умолчанию) pytest. В вызывающем репозитории
+оставьте небольшой workflow с триггерами:
+
+```yaml
+name: Quality
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  quality:
+    uses: katrinio/utils/.github/workflows/python-quality.yml@v1.3.0
+    with:
+      python-version: "3.14"
+      tests: true
+```
+
+`python-version` можно заменить на версию проекта; для репозитория без pytest
+укажите `tests: false`.
+Workflow предполагает, что проект использует Poetry, Ruff, MyPy и каталог `src`.
 
 | Группа | Hook | Назначение | Триггер | Требования |
 | --- | --- | --- | --- | --- |
