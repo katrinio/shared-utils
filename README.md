@@ -11,6 +11,7 @@
 | Python | `mypy` | Проверяет типы в `src` | Python-файлы | Poetry + MyPy |
 | Frontend | `djlint` | Проверяет HTML-шаблоны | HTML-файлы | Poetry + djLint |
 | Frontend | `stylelint` | Проверяет CSS | CSS-файлы | npm + Stylelint |
+| Frontend | `eslint` | Проверяет JavaScript | JavaScript-файлы | ESLint 9.39.1 |
 | Tests | `pytest` | Запускает Python-тесты | Python-файлы | Poetry + pytest |
 | Tests | `js-tests` | Запускает JavaScript-тесты | JavaScript-файлы | npm + test script |
 | Database | `alembic-check` | Проверяет необходимость миграций | Python-файлы | Poetry + Alembic |
@@ -36,6 +37,8 @@ repos:
 ```yaml
       - id: djlint
       - id: stylelint
+      - id: eslint
+        files: ^src/static/js/.*\.js$
       - id: js-tests
 ```
 

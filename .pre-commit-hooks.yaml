@@ -42,6 +42,13 @@
   language: system
   types: [css]
 
+- id: eslint
+  name: ESLint
+  entry: eslint
+  language: node
+  additional_dependencies: [eslint@9.39.1]
+  types: [javascript]
+
 # Tests
 - id: pytest
   name: Pytest
