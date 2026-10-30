@@ -32,13 +32,42 @@ jobs:
         with:
           node-version: "24"
 
-      - uses: actions/checkout@v5
-        with:
-          repository: katrinio/shared-utils
-          path: .shared-utils
-
       - name: Use shared release configuration
-        run: cp .shared-utils/release.config.cjs release.config.cjs
+        run: |
+          cat > release.config.cjs <<'EOF'
+          module.exports = {
+            branches: ["main"],
+            tagFormat: "v${version}",
+            plugins: [
+              [
+                "@semantic-release/commit-analyzer",
+                {
+                  preset: "conventionalcommits",
+                  releaseRules: [
+                    { type: "feat", release: "minor" },
+                    { type: "fix", release: "patch" },
+                    { breaking: true, release: "major" },
+                    { type: "refactor", release: false },
+                    { type: "docs", release: false },
+                    { type: "test", release: false },
+                    { type: "ci", release: false },
+                  ],
+                },
+              ],
+              ["@semantic-release/release-notes-generator", { preset: "conventionalcommits" }],
+              [
+                "@semantic-release/github",
+                {
+                  draft: true,
+                  name: process.env.RELEASE_NAME || " v${nextRelease.version}",
+                  successComment: false,
+                  labels: false,
+                  releasedLabels: false,
+                },
+              ],
+            ],
+          };
+          EOF
 
       - name: Release
         uses: cycjimmy/semantic-release-action@v4
