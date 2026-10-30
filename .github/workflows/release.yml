@@ -5,6 +5,11 @@ on:
     branches:
       - main
   workflow_call:
+    inputs:
+      release-name:
+        description: GitHub draft release title template
+        type: string
+        default: ' v${nextRelease.version}'
 
 jobs:
   release:
@@ -16,6 +21,7 @@ jobs:
 
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      RELEASE_NAME: ${{ inputs.release-name || ' v${nextRelease.version}' }}
 
     steps:
       - uses: actions/checkout@v5
@@ -25,6 +31,14 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: "24"
+
+      - uses: actions/checkout@v5
+        with:
+          repository: katrinio/shared-utils
+          path: .shared-utils
+
+      - name: Use shared release configuration
+        run: cp .shared-utils/release.config.cjs release.config.cjs
 
       - name: Release
         uses: cycjimmy/semantic-release-action@v4

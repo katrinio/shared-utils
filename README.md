@@ -28,6 +28,23 @@ jobs:
 укажите `tests: false`.
 Workflow предполагает, что проект использует Poetry, Ruff, MyPy и каталог `src`.
 
+`release.yml` запускает semantic-release с общими правилами Conventional Commits
+и создаёт черновой GitHub release. Для своего проекта подключите его так:
+
+```yaml
+jobs:
+  release:
+    uses: katrinio/shared-utils/.github/workflows/release.yml@main
+    with:
+      release-name: 'echo_ > v${nextRelease.version}'
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+```
+
+`release-name` необязателен; без него сохраняется имя релиза из `shared-utils`.
+
 | Группа | Hook | Назначение | Триггер | Требования |
 | --- | --- | --- | --- | --- |
 | Repository | `check-added-large-files` | Не допускает большие новые файлы (по умолчанию от 500 KB) | Добавленные файлы | pre-commit-hooks 5.0.0 |
