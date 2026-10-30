@@ -6,7 +6,7 @@ This repository publishes reusable pre-commit hooks for Poetry-based Python proj
 
 - `.pre-commit-hooks.yaml` is the public hook manifest. Keep hook IDs stable because consumer repositories reference them directly.
 - `hooks/` contains executable hook implementations. `hooks/check-git-identity` validates the effective Git author and committer.
-- `release.config.cjs` defines semantic-release rules and `v<version>` tags.
+- `.github/workflows/release.yml` defines semantic-release rules and `v<version>` tags.
 - `.github/workflows/release.yml` creates draft GitHub releases after pushes to `main`.
 - `README.md` documents consumer setup and required environment variables.
 
