@@ -18,7 +18,7 @@ on:
 
 jobs:
   quality:
-    uses: katrinio/utils/.github/workflows/python-quality.yml@v1.3.0
+    uses: katrinio/shared-utils/.github/workflows/python-quality.yml@v1.3.0
     with:
       python-version: "3.14"
       tests: true
@@ -27,6 +27,23 @@ jobs:
 `python-version` можно заменить на версию проекта; для репозитория без pytest
 укажите `tests: false`.
 Workflow предполагает, что проект использует Poetry, Ruff, MyPy и каталог `src`.
+
+`release.yml` запускает semantic-release с общими правилами Conventional Commits
+и создаёт черновой GitHub release. Для своего проекта подключите его так:
+
+```yaml
+jobs:
+  release:
+    uses: katrinio/shared-utils/.github/workflows/release.yml@main
+    with:
+      release-name: 'echo_ > v${nextRelease.version}'
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+```
+
+`release-name` необязателен; без него сохраняется имя релиза из `shared-utils`.
 
 | Группа | Hook | Назначение | Триггер | Требования |
 | --- | --- | --- | --- | --- |
@@ -51,7 +68,7 @@ Workflow предполагает, что проект использует Poet
 
 ```yaml
 repos:
-  - repo: https://github.com/katrinio/utils
+  - repo: https://github.com/katrinio/shared-utils
     rev: <release-tag>
     hooks:
       - id: check-added-large-files
