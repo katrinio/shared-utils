@@ -18,7 +18,7 @@ on:
 
 jobs:
   quality:
-    uses: katrinio/utils/.github/workflows/python-quality.yml@v1.3.0
+    uses: katrinio/shared-utils/.github/workflows/python-quality.yml@v1.3.0
     with:
       python-version: "3.14"
       tests: true
@@ -51,7 +51,7 @@ Workflow предполагает, что проект использует Poet
 
 ```yaml
 repos:
-  - repo: https://github.com/katrinio/utils
+  - repo: https://github.com/katrinio/shared-utils
     rev: <release-tag>
     hooks:
       - id: check-added-large-files
