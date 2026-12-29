@@ -9,7 +9,7 @@ Reusable workflow `python-quality.yml` устанавливает зависим
 оставьте небольшой workflow с триггерами:
 
 ```yaml
-name: Quality
+name: 🧪 Tests
 
 on:
   push:
@@ -18,6 +18,7 @@ on:
 
 jobs:
   quality:
+    name: 🧪 Tests
     uses: katrinio/shared-utils/.github/workflows/python-quality.yml@v1.3.0
     with:
       python-version: "3.14"
@@ -35,6 +36,7 @@ Workflow предполагает, что проект использует Poet
 ```yaml
 jobs:
   release:
+    name: ↗️ Release
     uses: katrinio/shared-utils/.github/workflows/release.yml@main
     with:
       release-name: 'echo_ > v${nextRelease.version}'
@@ -51,6 +53,7 @@ Workflow возвращает outputs `published` (`'true'`, если вышел
 
 ```yaml
   deploy:
+    name: 🚀 Deploy
     needs: release
     if: needs.release.outputs.published == 'true'
     uses: ./.github/workflows/deploy.yml

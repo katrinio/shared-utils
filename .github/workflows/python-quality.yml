@@ -1,4 +1,4 @@
-name: Python quality
+name: 🧪 Tests
 
 on:
   workflow_call:
@@ -18,6 +18,7 @@ on:
 
 jobs:
   quality:
+    name: 🧪 Tests
     runs-on: ubuntu-latest
     permissions:
       contents: read
