@@ -46,6 +46,16 @@ jobs:
       pull-requests: write
 ```
 
+Релиз создают `feat`, `fix` и `chore(deps)`: последнее нужно, чтобы обновления зависимостей доезжали до
+сервера у проектов, которые деплоят только релизы. Чтобы Dependabot всегда называл PR так, добавьте в
+`dependabot.yml`:
+
+```yaml
+    commit-message:
+      prefix: chore
+      include: scope
+```
+
 `release-name` необязателен; без него сохраняется имя релиза из `shared-utils`.
 
 Workflow возвращает outputs `published` (`'true'`, если вышел новый релиз) и

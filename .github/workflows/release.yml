@@ -58,6 +58,9 @@ jobs:
                     { type: "feat", release: "minor" },
                     { type: "fix", release: "patch" },
                     { breaking: true, release: "major" },
+                    // A project may deploy releases only, so an updated dependency needs one.
+                    // Development dependencies have the scope deps-dev and need none.
+                    { type: "chore", scope: "deps", release: "patch" },
                     { type: "refactor", release: false },
                     { type: "docs", release: false },
                     { type: "test", release: false },
