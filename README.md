@@ -25,7 +25,8 @@ jobs:
 ```
 
 `python-version` можно заменить на версию проекта; для репозитория без pytest
-укажите `tests: false`.
+укажите `tests: false`. С `coverage: true` тесты выводят отчёт о покрытии `src`;
+для этого в проекте нужен `pytest-cov`.
 Workflow предполагает, что проект использует Poetry, Ruff, MyPy и каталог `src`.
 
 `release.yml` запускает semantic-release с общими правилами Conventional Commits
@@ -44,6 +45,18 @@ jobs:
 ```
 
 `release-name` необязателен; без него сохраняется имя релиза из `shared-utils`.
+
+Workflow возвращает outputs `published` (`'true'`, если вышел новый релиз) и
+`version` (без префикса `v`). По ним можно запускать деплой:
+
+```yaml
+  deploy:
+    needs: release
+    if: needs.release.outputs.published == 'true'
+    uses: ./.github/workflows/deploy.yml
+    with:
+      ref: v${{ needs.release.outputs.version }}
+```
 
 | Группа | Hook | Назначение | Триггер | Требования |
 | --- | --- | --- | --- | --- |
