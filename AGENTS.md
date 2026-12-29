@@ -39,7 +39,7 @@ There is currently no automated test suite. Every change must pass manifest vali
 
 ## Commit & Pull Request Guidelines
 
-Use Conventional Commits, as required by semantic-release: `feat:` creates a minor release, `fix:` creates a patch, and a breaking change creates a major release. Types such as `docs:`, `refactor:`, `test:`, and `ci:` do not publish a release.
+Use Conventional Commits, as required by semantic-release: `feat:` creates a minor release, `fix:` creates a patch, `chore(deps):` (an updated runtime dependency) also creates a patch, and a breaking change creates a major release. Types such as `docs:`, `refactor:`, `test:`, and `ci:` do not publish a release.
 
 Pull requests should explain the consumer-visible behavior, list validation commands run, and show the updated configuration snippet when the public hook interface changes. Link relevant issues; screenshots are unnecessary for this repository.
 
