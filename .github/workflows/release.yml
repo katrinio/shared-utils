@@ -10,6 +10,13 @@ on:
         description: GitHub draft release title template
         type: string
         default: ' v${nextRelease.version}'
+    outputs:
+      published:
+        description: "'true' if a new release was published"
+        value: ${{ jobs.release.outputs.published }}
+      version:
+        description: Version of the new release, without the v prefix
+        value: ${{ jobs.release.outputs.version }}
 
 jobs:
   release:
@@ -18,6 +25,9 @@ jobs:
       contents: write
       issues: write
       pull-requests: write
+    outputs:
+      published: ${{ steps.release.outputs.new_release_published }}
+      version: ${{ steps.release.outputs.new_release_version }}
 
     env:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -70,6 +80,7 @@ jobs:
           EOF
 
       - name: Release
+        id: release
         uses: cycjimmy/semantic-release-action@v4
         with:
           extra_plugins: |
