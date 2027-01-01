@@ -7,40 +7,180 @@ on:
         description: Python version used by the project
         type: string
         default: "3.14"
-      tests:
-        description: Run pytest after lint and type checks
-        type: boolean
-        default: true
-      coverage:
-        description: Report test coverage of src (needs pytest-cov)
+      installer:
+        description: How the project installs its dependencies, poetry or pip
+        type: string
+        default: poetry
+      pip-extras:
+        description: Extras for pip, as in pip install -e '.[dev]'
+        type: string
+        default: dev
+      node-version:
+        description: Node version for tests that run JavaScript; empty keeps the one of the runner
+        type: string
+        default: ""
+      format-check:
+        description: Fail if ruff format would change a file
         type: boolean
         default: false
+      type-checks:
+        description: Run MyPy on src
+        type: boolean
+        default: true
+      tests:
+        description: Run pytest
+        type: boolean
+        default: true
+      workers:
+        description: Processes that run the tests (needs pytest-xdist); 0 leaves it to the project
+        type: number
+        default: 0
+      coverage:
+        description: Measure test coverage of the source set in the project (needs pytest-cov)
+        type: boolean
+        default: false
+      coverage-threshold:
+        description: Fail if the total coverage in percent is lower; 0 leaves it to the project
+        type: number
+        default: 0
+
+permissions:
+  contents: read
+
+env:
+  RUN: ${{ inputs.installer == 'poetry' && 'poetry run' || '' }}
 
 jobs:
-  quality:
-    name: 🧪 Tests
+  style:
+    name: 🎨 Code style
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
     steps:
-      - uses: actions/checkout@v5
+      - &checkout
+        uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - &python
+        uses: actions/setup-python@v5
         with:
           python-version: ${{ inputs.python-version }}
 
-      - name: Install Poetry
-        run: pipx install poetry
-
-      - name: Install dependencies
-        run: poetry install --no-interaction
+      - &install
+        name: Install dependencies
+        env:
+          INSTALLER: ${{ inputs.installer }}
+          EXTRAS: ${{ inputs.pip-extras }}
+        run: |
+          case "$INSTALLER" in
+            poetry) pipx install poetry && poetry install --no-interaction ;;
+            pip) python -m pip install -e ".[$EXTRAS]" ;;
+            *) echo "::error::installer is poetry or pip, not '$INSTALLER'"; exit 1 ;;
+          esac
 
       - name: Run Ruff
-        run: poetry run ruff check .
+        run: $RUN ruff check .
+
+      - name: Check the format
+        if: ${{ !cancelled() && inputs.format-check }}
+        run: $RUN ruff format --check .
+
+  types:
+    name: 🔎 Type checks
+    if: inputs.type-checks
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *python
+      - *install
 
       - name: Run MyPy
-        run: poetry run mypy src
+        run: $RUN mypy src
+
+  tests:
+    name: 🧪 Tests
+    if: inputs.tests
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - *python
+
+      - uses: actions/setup-node@v5
+        if: inputs.node-version != ''
+        with:
+          node-version: ${{ inputs.node-version }}
+
+      - *install
 
       - name: Run tests
-        if: inputs.tests
-        run: poetry run pytest tests ${{ inputs.coverage && '--cov=src --cov-report=term-missing' || '' }} -q -ra --durations=10
+        env:
+          WORKERS: ${{ inputs.workers }}
+          COVERAGE: ${{ inputs.coverage }}
+          THRESHOLD: ${{ inputs.coverage-threshold }}
+        run: |
+          args=(-q -ra --durations=10 --junitxml=test-results/junit.xml)
+          if [[ "$WORKERS" != 0 ]]; then
+            args+=(-n "$WORKERS" --dist loadfile)
+          fi
+          if [[ "$COVERAGE" == true ]]; then
+            args+=(--cov --cov-report=term-missing --cov-report=xml:test-results/coverage.xml)
+            if [[ "$THRESHOLD" != 0 ]]; then
+              args+=(--cov-fail-under="$THRESHOLD")
+            fi
+          fi
+          $RUN pytest tests "${args[@]}"
+
+      - name: Summary
+        if: ${{ !cancelled() }}
+        env:
+          THRESHOLD: ${{ inputs.coverage-threshold }}
+        run: |
+          python - >> "$GITHUB_STEP_SUMMARY" <<'EOF'
+          import os
+          from pathlib import Path
+          from xml.etree import ElementTree
+
+          junit, coverage = (Path("test-results", name) for name in ("junit.xml", "coverage.xml"))
+          if not junit.exists():
+              raise SystemExit("### 🧪 Tests did not run")
+
+          cases = list(ElementTree.parse(junit).iter("testcase"))
+          failed = sum(any(case.find(tag) is not None for tag in ("failure", "error")) for case in cases)
+          skipped = sum(case.find("skipped") is not None for case in cases)
+          print("### 🧪 Tests\n\n| Passed | Failed | Skipped |\n| ---: | ---: | ---: |")
+          print(f"| {len(cases) - failed - skipped} | {failed} | {skipped} |\n")
+
+          if coverage.exists():
+              root = ElementTree.parse(coverage).getroot()
+              lines, all_lines, branches, all_branches = (
+                  int(root.get(name, 0))
+                  for name in ("lines-covered", "lines-valid", "branches-covered", "branches-valid")
+              )
+              percent = lambda part, whole: f"{100 * part / whole:.2f} %" if whole else "not measured"
+              minimum = os.environ["THRESHOLD"]
+              print("### Coverage\n\n| Total | Minimum | Lines | Branches |\n| ---: | ---: | ---: | ---: |")
+              print(
+                  f"| {percent(lines + branches, all_lines + all_branches)}",
+                  "–" if minimum == "0" else f"{minimum} %",
+                  percent(lines, all_lines),
+                  f"{percent(branches, all_branches)} |\n",
+                  sep=" | ",
+              )
+
+          print("<details><summary>10 slowest tests</summary>\n\n| Seconds | Test |\n| ---: | --- |")
+          for case in sorted(cases, key=lambda case: -float(case.get("time")))[:10]:
+              name = f"{case.get('classname')}.{case.get('name')}".replace("|", "\\|")
+              print(f"| {float(case.get('time')):.2f} | {name} |")
+          print("\n</details>\n")
+          EOF
+          if [[ -f test-results/coverage.xml ]]; then
+            printf '<details><summary>Coverage by file</summary>\n\n'
+            $RUN coverage report --format=markdown --fail-under=0
+            printf '\n</details>\n'
+          fi >> "$GITHUB_STEP_SUMMARY"
+
+      # JUnit and coverage XML, and anything the tests put there, such as screenshots of a failure.
+      - name: Upload the reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-${{ inputs.python-version }}
+          path: test-results/
+          retention-days: 14

@@ -4,9 +4,14 @@
 
 ## GitHub Actions
 
-Reusable workflow `python-quality.yml` устанавливает зависимости через Poetry,
-запускает Ruff и MyPy, а затем (по умолчанию) pytest. В вызывающем репозитории
-оставьте небольшой workflow с триггерами:
+Reusable workflow `python-quality.yml` проверяет Python-проект тремя независимыми
+jobs, которые идут параллельно:
+
+- **🎨 Code style**: Ruff lint и, по желанию, проверка форматирования;
+- **🔎 Type checks**: MyPy для `src`;
+- **🧪 Tests**: pytest, по желанию с покрытием.
+
+В вызывающем репозитории оставьте небольшой workflow с триггерами. Проект на Poetry:
 
 ```yaml
 name: 🧪 Tests
@@ -18,17 +23,55 @@ on:
 
 jobs:
   quality:
-    name: 🧪 Tests
-    uses: katrinio/shared-utils/.github/workflows/python-quality.yml@v1.3.0
+    name: 🐍 Python
+    uses: katrinio/shared-utils/.github/workflows/python-quality.yml@v1.6.0
     with:
-      python-version: "3.14"
-      tests: true
+      format-check: true
+      coverage: true
+      coverage-threshold: 90
 ```
 
-`python-version` можно заменить на версию проекта; для репозитория без pytest
-укажите `tests: false`. С `coverage: true` тесты выводят отчёт о покрытии `src`;
-для этого в проекте нужен `pytest-cov`.
-Workflow предполагает, что проект использует Poetry, Ruff, MyPy и каталог `src`.
+Проект на pip, без MyPy, с параллельными тестами:
+
+```yaml
+    with:
+      python-version: "3.15"
+      installer: pip
+      type-checks: false
+      workers: 4
+      coverage: true
+```
+
+| Параметр | По умолчанию | Назначение |
+| --- | --- | --- |
+| `python-version` | `"3.14"` | Версия Python |
+| `installer` | `poetry` | `poetry install` или `pip install -e '.[extras]'` |
+| `pip-extras` | `dev` | Extras для `installer: pip` |
+| `node-version` | пусто | Node для тестов, которые запускают JavaScript |
+| `format-check` | `false` | `ruff format --check .` |
+| `type-checks` | `true` | Job с MyPy |
+| `tests` | `true` | Job с pytest |
+| `workers` | `0` | Число процессов pytest-xdist; тесты одного файла остаются в одном процессе. `0`: как настроено в проекте |
+| `coverage` | `false` | Покрытие кода из `source` в `[tool.coverage.run]`, нужен `pytest-cov` |
+| `coverage-threshold` | `0` | Минимальное покрытие в процентах, ниже него job падает. `0`: `fail_under` проекта, если он задан |
+
+Если в проекте включён `branch = true`, порог сравнивается с общим покрытием строк и ветвлений.
+
+Job с тестами пишет в Job Summary число passed, failed и skipped, 10 самых медленных
+тестов и покрытие. Артефакт `test-results-<версия Python>` хранится 14 дней: это
+`junit.xml`, `coverage.xml` и всё, что тесты сами положили в `test-results/`,
+например скриншоты упавших браузерных тестов. Покрытие собирается в том же запуске
+тестов.
+
+### Переход с v1.5.0
+
+Прежние параметры и их значения по умолчанию не изменились. Отличия:
+
+- проверки в pull request называются `<job> / 🎨 Code style`, `<job> / 🔎 Type checks` и
+  `<job> / 🧪 Tests`; если прежнее имя указано в обязательных проверках, замените его;
+- `coverage: true` берёт каталог из `[tool.coverage.run]`, а не всегда `src`;
+- `format-check` включайте после `ruff format .` в проекте. По умолчанию он выключен, чтобы
+  обновление версии не сломало CI.
 
 `release.yml` запускает semantic-release с общими правилами Conventional Commits
 и создаёт черновой GitHub release. Для своего проекта подключите его так:
