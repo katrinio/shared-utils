@@ -122,7 +122,8 @@ jobs:
           if [[ "$COVERAGE" == true ]]; then
             args+=(--cov --cov-report=term-missing --cov-report=xml:test-results/coverage.xml)
             if [[ "$THRESHOLD" != 0 ]]; then
-              args+=(--cov-fail-under="$THRESHOLD")
+              # Without the precision 88.5 % is rounded up and passes a threshold of 89.
+              args+=(--cov-fail-under="$THRESHOLD" --cov-precision=2)
             fi
           fi
           $RUN pytest tests "${args[@]}"
